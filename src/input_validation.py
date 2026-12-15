@@ -110,3 +110,32 @@ def validate_comment(comment):
         check_digits_field(comment, "parent_id")
 
     return comment
+
+
+def validate_batch(comments):
+    """Validate every comment in a batch. A bad comment never stops the others.
+
+    Returns two lists: the valid comments, and one error entry per rejected comment.
+    """
+    valid = []
+    errors = []
+    seen_ids = set()
+
+    for comment in comments:
+        try:
+            validate_comment(comment)
+
+            comment_id = comment["id"]
+            if comment_id in seen_ids:
+                raise InputError("INPUT_DUPLICATE", f"comment id={comment_id} appears twice in this batch, skipped")
+            seen_ids.add(comment_id)
+            valid.append(comment)
+
+        except InputError as error:
+            errors.append({
+                "comment_id": comment.get("id") if isinstance(comment, dict) else None,
+                "error_code": error.code,
+                "message": error.message,
+            })
+
+    return valid, errors
