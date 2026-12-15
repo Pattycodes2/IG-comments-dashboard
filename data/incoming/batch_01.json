@@ -1,0 +1,42 @@
+[
+  {
+    "id": "17895695668004550",
+    "text": "Do you have a table for 4 this Saturday at 9 pm? We are two adults and two kids.",
+    "username": "laura_foodie",
+    "timestamp": "2026-12-14T10:30:00+0000",
+    "media_id": "17920238422030506",
+    "like_count": 2
+  },
+  {
+    "id": "17895695668004560",
+    "text": "The food was amazing, but we waited an hour to be served.",
+    "username": "carlos.m",
+    "timestamp": "2026-12-14T11:15:00+0000",
+    "media_id": "17920238422030506",
+    "like_count": 0
+  },
+  {
+    "id": "17895695668004561",
+    "text": "What time do you open on Sunday?",
+    "username": "ana_eats",
+    "timestamp": "2026-12-14T12:00:00+0000",
+    "media_id": "17920238422030507"
+  },
+  {
+    "id": "17895695668004562",
+    "text": "🔥😍👏",
+    "username": "foodlover_99",
+    "timestamp": "2026-12-14T12:40:00+0000",
+    "media_id": "17920238422030507",
+    "like_count": 5
+  },
+  {
+    "id": "17895695668004563",
+    "text": "Lovely terrace and great service, thank you all!",
+    "username": "javi_travel",
+    "timestamp": "2026-12-14T13:05:00+0000",
+    "media_id": "17920238422030507",
+    "like_count": 3,
+    "parent_id": "17895695668004561"
+  }
+]
