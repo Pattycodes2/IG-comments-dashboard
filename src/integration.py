@@ -2,11 +2,25 @@
 # Runs the full flow. Day 2 version: no LLM yet, so the LLM fields are placeholders.
 
 import os
+import json
 from datetime import datetime, timezone
 
 from src.input_validation import load_batch, validate_batch
 from src.destination_client import append_row, comment_id_exists
 
+EVIDENCE_DIR = "evidence"
+
+def save_evidence(run_id, file_name, record):
+    """Add one JSON line to evidence/<run_id>/<file_name>."""
+    folder = os.path.join(EVIDENCE_DIR, run_id)
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, file_name)
+    with open(path, "a", encoding="utf-8") as file:
+        file.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+def new_run_id():
+    """Make a unique run ID from the current date and time, e.g. run_2026-12-15_153212."""
+    return datetime.now(timezone.utc).strftime("run_%Y-%m-%d_%H%M%S")
 
 def build_row(comment, run_id, source_file):
     """Build one output row. The LLM fields are placeholders until Day 3."""
@@ -46,8 +60,20 @@ def run(input_path, run_id):
                 "message": "already in the sheet, skipped",
             })
             continue
-        append_row(build_row(comment, run_id, source_file))
+        row = build_row(comment, run_id, source_file)
+        append_row(row)
+        save_evidence(run_id, "rows.jsonl", row)
         written += 1
+
+    for item in rejected:
+        save_evidence(run_id, "errors.jsonl", {
+            "comment_id": item["comment_id"],
+            "stage": "input",
+            "error_code": item["error_code"],
+            "message": item["message"],
+            "source_file": source_file,
+            "run_id": run_id,
+        })
 
     print(f"Run {run_id} finished: {len(comments)} received, {written} written, {len(rejected)} rejected.")
     for item in rejected:
@@ -55,4 +81,4 @@ def run(input_path, run_id):
 
 
 if __name__ == "__main__":
-    run("data/incoming/batch_01.json", "run_test_001")
+       run("data/incoming/batch_01.json", new_run_id())

@@ -2,3 +2,4 @@ gspread
 google-auth
 python-dotenv
 pytest
+openai
