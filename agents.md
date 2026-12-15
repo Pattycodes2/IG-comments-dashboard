@@ -61,6 +61,7 @@ IG_comments_dashboard/
 │   ├── input_validation.py    # Input contract checks (section 1)
 │   ├── llm_transform.py       # OpenAI call, prompt, LLM response checks (section 2)
 │   ├── output_validation.py   # Output row checks and category resolution (section 3)
+│   ├── destination_client.py  # Google Sheets client (mock until real connection is added)
 │   └── integration.py         # Runs the full flow and writes to Google Sheets
 ├── data/
 │   └── incoming/              # Synthetic Instagram JSON files (input)
@@ -77,17 +78,15 @@ Do not create new folders or top-level files without asking first.
 
 ## 5. Commands to run and test
 
-> These commands are placeholders. Update them on Day 2 once the code exists.
-
 ```bash
 # Install dependencies (from a clean virtual environment)
 pip install -r requirements.txt
 
 # Run the unit tests
-pytest tests/
+python -m pytest tests/ -v
 
-# Run the integration on the sample batch
-python -m src.integration --input data/incoming/batch_01.json
+# Run the flow (currently without the LLM step)
+python -m src.integration
 ```
 
 **Required test cases** (each one must have a test):
