@@ -9,9 +9,17 @@ import os
 import time
 
 import gspread
+from gspread.exceptions import APIError
 from dotenv import load_dotenv
 
 SHEET_TAB = "comments"
+
+MAX_RETRIES = 3
+WAIT_SECONDS = 2
+
+# Temporary problems worth a retry: Google API errors (such as quota limits)
+# and network errors (OSError covers lost connections and timeouts)
+TEMPORARY_ERRORS = (APIError, OSError)
 
 # The 15 output columns from section 3 of contracts.md, in order (A to O)
 COLUMNS = [
@@ -24,6 +32,20 @@ COLUMNS = [
 
 class DestinationError(Exception):
     """Raised when Google Sheets cannot be reached or written to."""
+
+
+def _with_retry(action):
+    """Run one Google Sheets action. On a temporary error, wait and try again."""
+    for attempt in range(1 + MAX_RETRIES):
+        try:
+            return action()
+        except TEMPORARY_ERRORS as error:
+            if attempt == MAX_RETRIES:
+                raise DestinationError(
+                    f"DEST_API_ERROR: Google Sheets failed after {MAX_RETRIES} retries "
+                    f"({type(error).__name__})"
+                ) from error
+            time.sleep(WAIT_SECONDS * (attempt + 1))
 
 
 def _get_worksheet():
@@ -47,14 +69,18 @@ def _get_worksheet():
 
 def comment_id_exists(comment_id):
     """True if this comment_id is already in column A of the sheet."""
-    return comment_id in _get_worksheet().col_values(1)
+    worksheet = _get_worksheet()
+    ids = _with_retry(lambda: worksheet.col_values(1))
+    return comment_id in ids
 
 
 def append_row(row):
     """Add one row at the bottom of the comments tab, in the 15-column order."""
     values = [str(row.get(column, "")) for column in COLUMNS]
+    worksheet = _get_worksheet()
     # RAW stops Google Sheets from reading text such as "=..." as a formula
-    _get_worksheet().append_row(values, value_input_option="RAW")
+    # Known limit: if Google saves the row but its answer is lost, the retry can write it twice. See "Known limits" in contracts.md.
+    _with_retry(lambda: worksheet.append_row(values, value_input_option="RAW"))
 
 
 def check_connection():

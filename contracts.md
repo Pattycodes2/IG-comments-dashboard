@@ -426,3 +426,12 @@ Run run_2026-12-14_001 finished: 20 received, 16 written, 4 rejected (see errors
 - **During the run:** one line per rejected comment, with its error code.
 - **After the run:** the summary line, plus the `errors.jsonl` file for details.
 - **In the sheet:** only valid rows. A rejected comment is never partially written.
+
+### Known limits
+- **Possible double write after a lost response.** If Google Sheets saves a row
+  but its answer is lost (for example, a network drop), the code sees a failure
+  and retries, so the same row can be written twice. The duplicate check stops
+  any later run from adding it again, but it does not remove the extra row.
+  The risk is low with small batches. A full fix would check whether the
+  `comment_id` is already in the sheet before each retry. This is out of scope
+  for this project.

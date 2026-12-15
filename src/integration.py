@@ -6,9 +6,10 @@ import json
 from datetime import datetime, timezone
 
 from src.input_validation import load_batch, validate_batch
-from src.destination_client import append_row, comment_id_exists
+from src.destination_client import DestinationError, append_row, comment_id_exists
 
 EVIDENCE_DIR = "evidence"
+
 
 def save_evidence(run_id, file_name, record):
     """Add one JSON line to evidence/<run_id>/<file_name>."""
@@ -18,9 +19,11 @@ def save_evidence(run_id, file_name, record):
     with open(path, "a", encoding="utf-8") as file:
         file.write(json.dumps(record, ensure_ascii=False) + "\n")
 
+
 def new_run_id():
     """Make a unique run ID from the current date and time, e.g. run_2026-12-15_153212."""
     return datetime.now(timezone.utc).strftime("run_%Y-%m-%d_%H%M%S")
+
 
 def build_row(comment, run_id, source_file):
     """Build one output row. The LLM fields are placeholders until Day 3."""
@@ -44,7 +47,7 @@ def build_row(comment, run_id, source_file):
 
 
 def run(input_path, run_id):
-    """Validate one batch file and write its valid comments to the mock sheet."""
+    """Validate one batch file and write its valid comments to the Google Sheet."""
     source_file = os.path.basename(input_path)
     comments = load_batch(input_path)
     valid, errors = validate_batch(comments)
@@ -53,22 +56,31 @@ def run(input_path, run_id):
     written = 0
 
     for comment in valid:
-        if comment_id_exists(comment["id"]):
+        try:
+            if comment_id_exists(comment["id"]):
+                rejected.append({
+                    "comment_id": comment["id"],
+                    "error_code": "INPUT_DUPLICATE",
+                    "message": "already in the sheet, skipped",
+                })
+                continue
+            row = build_row(comment, run_id, source_file)
+            append_row(row)
+        except DestinationError as error:
             rejected.append({
                 "comment_id": comment["id"],
-                "error_code": "INPUT_DUPLICATE",
-                "message": "already in the sheet, skipped",
+                "stage": "destination",
+                "error_code": "DEST_API_ERROR",
+                "message": str(error),
             })
             continue
-        row = build_row(comment, run_id, source_file)
-        append_row(row)
         save_evidence(run_id, "rows.jsonl", row)
         written += 1
 
     for item in rejected:
         save_evidence(run_id, "errors.jsonl", {
             "comment_id": item["comment_id"],
-            "stage": "input",
+            "stage": item.get("stage", "input"),
             "error_code": item["error_code"],
             "message": item["message"],
             "source_file": source_file,
@@ -81,4 +93,4 @@ def run(input_path, run_id):
 
 
 if __name__ == "__main__":
-       run("data/incoming/batch_01.json", new_run_id())
+    run("data/incoming/batch_01.json", new_run_id())

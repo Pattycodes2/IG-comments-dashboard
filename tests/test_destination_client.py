@@ -128,3 +128,48 @@ def test_failed_open_raises_error_without_secret_details(monkeypatch):
     assert "Could not open the Google Sheet" in message
     assert "secret-sheet-id" not in message
     assert "missing-key.json" not in message
+
+
+# --- Retry tests (DEST_API_ERROR) ---
+
+from src.destination_client import _with_retry
+
+
+@pytest.fixture
+def no_wait(monkeypatch):
+    """Skip the real waiting, so the tests run fast."""
+    monkeypatch.setattr(destination_client.time, "sleep", lambda seconds: None)
+
+
+def make_flaky_action(failures, error=None):
+    """A fake job that fails a set number of times, then returns 'ok'."""
+    error = error or OSError("network down")
+    calls = {"count": 0}
+
+    def action():
+        calls["count"] += 1
+        if calls["count"] <= failures:
+            raise error
+        return "ok"
+
+    return action, calls
+
+
+def test_retry_succeeds_after_temporary_errors(no_wait):
+    action, calls = make_flaky_action(failures=2)
+    assert _with_retry(action) == "ok"
+    assert calls["count"] == 3
+
+
+def test_retry_gives_up_after_three_retries(no_wait):
+    action, calls = make_flaky_action(failures=10)
+    with pytest.raises(DestinationError, match="DEST_API_ERROR"):
+        _with_retry(action)
+    assert calls["count"] == 4
+
+
+def test_wrong_data_error_is_not_retried(no_wait):
+    action, calls = make_flaky_action(failures=10, error=ValueError("bad data"))
+    with pytest.raises(ValueError):
+        _with_retry(action)
+    assert calls["count"] == 1
