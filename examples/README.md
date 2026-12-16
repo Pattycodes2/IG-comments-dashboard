@@ -102,17 +102,29 @@ Full list: [test_results.txt](test_results.txt).
 | `test_destination_client.py` | 13 | Columns in contract order, duplicate check, connection check, missing settings, no secrets in errors, retry recovers, retry gives up after 3, wrong data is not retried |
 | `test_integration.py` | 2 | A broken or non-list input file is logged, not a crash |
 
-## Required failure cases (briefing) and where each is proven
+## Failure cases and where each is proven
+
+### Required by the briefing
 
 | Failure case | Error code | Real run | Automated test |
 |---|---|---|---|
-| Missing required input field | `INPUT_MISSING_FIELD` | Bad input run | `test_input_validation.py` |
-| Invalid input type | `INPUT_INVALID_TYPE` | Bad input run | `test_input_validation.py` |
-| LLM response that is not valid JSON | `LLM_INVALID_JSON` | (cannot be forced with the real model) | `test_llm_transform.py` |
-| LLM response with a missing field | `LLM_MISSING_FIELD` | (cannot be forced with the real model) | `test_llm_transform.py` |
-| Destination API failure | `DEST_API_ERROR` | Google Sheets unreachable | `test_destination_client.py` |
-| Duplicate source record | `INPUT_DUPLICATE` | Bad input run | `test_input_validation.py` |
+| Missing required input field | `INPUT_MISSING_FIELD` | [Bad input run](evidence/rejected_bad_input/errors.jsonl) | `test_input_validation.py` |
+| Invalid input type | `INPUT_INVALID_TYPE` | [Bad input run](evidence/rejected_bad_input/errors.jsonl) | `test_input_validation.py` |
+| LLM response that is not valid JSON | `LLM_INVALID_JSON` | Cannot be forced with the real model | `test_llm_transform.py` |
+| LLM response with a missing field | `LLM_MISSING_FIELD` | Cannot be forced with the real model | `test_llm_transform.py` |
+| Destination API failure | `DEST_API_ERROR` | [Google Sheets unreachable](evidence/failure_google_api/errors.jsonl) | `test_destination_client.py` |
+| Duplicate source record | `INPUT_DUPLICATE` | [Bad input run](evidence/rejected_bad_input/errors.jsonl) | `test_input_validation.py` |
 
-Extra cases also handled: invented booking text (`LLM_HALLUCINATED_TEXT`), OpenAI failure
-(`LLM_API_ERROR`), wrong primary category (`OUTPUT_CATEGORY_MISMATCH`) and a broken input
-file (`INPUT_INVALID_FILE`).
+### Extra cases (beyond the briefing)
+
+| Failure case | Error code | Real run | Automated test |
+|---|---|---|---|
+| OpenAI cannot be reached | `LLM_API_ERROR` | [OpenAI unreachable](evidence/failure_openai_api/errors.jsonl) | `test_llm_transform.py` |
+| Input file broken or missing | `INPUT_INVALID_FILE` | [Input file does not exist](evidence/failure_invalid_file/errors.jsonl) | `test_integration.py` |
+| LLM invents a booking date instead of copying it | `LLM_HALLUCINATED_TEXT` | Cannot be forced with the real model | `test_llm_transform.py` (`test_invented_date_is_rejected_as_hallucination`) |
+| Code picks the wrong primary category | `OUTPUT_CATEGORY_MISMATCH` | Cannot happen with the current code (it is a safety net) | `test_output_validation.py` (`test_wrong_primary_category_is_rejected`) |
+
+**Why some cases only have a test:** the real model follows the prompt, so it does not
+produce bad JSON or invented dates on demand. The tests give the code a hand-written
+bad answer instead, and check that it is rejected with the right code. The category
+check is a safety net against bugs in our own code, so it is tested the same way.
