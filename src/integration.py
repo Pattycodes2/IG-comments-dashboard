@@ -1,14 +1,22 @@
 # src/integration.py
-# Runs the full flow. Day 2 version: no LLM yet, so the LLM fields are placeholders.
+# Runs the full flow: input checks -> LLM -> output checks -> Google Sheets -> evidence.
+#
+# Run it with:
+#   python -m src.integration                              (uses batch_01.json)
+#   python -m src.integration data/incoming/batch_02.json  (any other batch file)
 
 import os
+import sys
 import json
 from datetime import datetime, timezone
 
 from src.input_validation import load_batch, validate_batch
+from src.llm_transform import LLMError, transform_comment
+from src.output_validation import OutputError, resolve_categories, validate_row
 from src.destination_client import DestinationError, append_row, comment_id_exists
 
 EVIDENCE_DIR = "evidence"
+DEFAULT_BATCH = os.path.join("data", "incoming", "batch_01.json")
 
 
 def save_evidence(run_id, file_name, record):
@@ -25,25 +33,61 @@ def new_run_id():
     return datetime.now(timezone.utc).strftime("run_%Y-%m-%d_%H%M%S")
 
 
-def build_row(comment, run_id, source_file):
-    """Build one output row. The LLM fields are placeholders until Day 3."""
+def error_entry(comment_id, stage, code, message):
+    """One rejected comment, in the shape used by errors.jsonl."""
+    return {"comment_id": comment_id, "stage": stage, "error_code": code, "message": message}
+
+
+def save_llm_responses(run_id, comment_id, raw_answers):
+    """Save every raw LLM answer for one comment, including rejected ones."""
+    for attempt, raw in enumerate(raw_answers, start=1):
+        save_evidence(run_id, "llm_responses.jsonl", {
+            "comment_id": comment_id,
+            "attempt": attempt,
+            "raw_response": raw,
+        })
+
+
+def build_row(comment, answer, run_id, source_file):
+    """Join the input fields (kept by code) with the checked LLM answer."""
+    primary_category, all_categories = resolve_categories(answer["categories"])
     return {
         "comment_id": comment["id"],
         "media_id": comment["media_id"],
         "username": comment["username"],
         "timestamp": comment["timestamp"],
         "comment_text": comment["text"],
-        "primary_category": "placeholder",
-        "all_categories": "placeholder",
-        "language": "unknown",
-        "summary": "placeholder (no LLM yet)",
-        "booking_date_time_text": "",
-        "booking_party_size_text": "",
-        "llm_provider": "none",
+        "primary_category": primary_category,
+        "all_categories": all_categories,
+        "language": answer["language"],
+        "summary": answer["summary"],
+        # null becomes an empty cell, never the word "None"
+        "booking_date_time_text": answer["booking_date_time_text"] or "",
+        "booking_party_size_text": answer["booking_party_size_text"] or "",
+        "llm_provider": "openai",
         "processed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "run_id": run_id,
         "source_file": source_file,
     }
+
+
+def process_comment(comment, run_id, source_file):
+    """Send one valid comment through the LLM and the checks, then write it to the sheet."""
+    comment_id = comment["id"]
+
+    # Only the text goes to the LLM (data minimization)
+    save_evidence(run_id, "requests.jsonl", {"comment_id": comment_id, "text": comment["text"]})
+    try:
+        answer, raw_answers = transform_comment(comment["text"])
+    except LLMError as error:
+        save_llm_responses(run_id, comment_id, getattr(error, "raw_answers", []))
+        raise
+    save_llm_responses(run_id, comment_id, raw_answers)
+
+    row = build_row(comment, answer, run_id, source_file)
+    validate_row(row)
+    append_row(row)
+    save_evidence(run_id, "rows.jsonl", row)
 
 
 def run(input_path, run_id):
@@ -56,26 +100,22 @@ def run(input_path, run_id):
     written = 0
 
     for comment in valid:
+        comment_id = comment["id"]
         try:
-            if comment_id_exists(comment["id"]):
-                rejected.append({
-                    "comment_id": comment["id"],
-                    "error_code": "INPUT_DUPLICATE",
-                    "message": "already in the sheet, skipped",
-                })
+            # Check duplicates BEFORE the LLM, so we never pay for a comment we skip
+            if comment_id_exists(comment_id):
+                rejected.append(error_entry(
+                    comment_id, "input", "INPUT_DUPLICATE", "already in the sheet, skipped"
+                ))
                 continue
-            row = build_row(comment, run_id, source_file)
-            append_row(row)
+            process_comment(comment, run_id, source_file)
+            written += 1
+        except LLMError as error:
+            rejected.append(error_entry(comment_id, "llm", error.code, error.message))
+        except OutputError as error:
+            rejected.append(error_entry(comment_id, "output", error.code, error.message))
         except DestinationError as error:
-            rejected.append({
-                "comment_id": comment["id"],
-                "stage": "destination",
-                "error_code": "DEST_API_ERROR",
-                "message": str(error),
-            })
-            continue
-        save_evidence(run_id, "rows.jsonl", row)
-        written += 1
+            rejected.append(error_entry(comment_id, "destination", "DEST_API_ERROR", str(error)))
 
     for item in rejected:
         save_evidence(run_id, "errors.jsonl", {
@@ -87,10 +127,13 @@ def run(input_path, run_id):
             "run_id": run_id,
         })
 
-    print(f"Run {run_id} finished: {len(comments)} received, {written} written, {len(rejected)} rejected.")
+    note = " (see errors.jsonl)" if rejected else ""
+    print(f"Run {run_id} finished: {len(comments)} received, {written} written, "
+          f"{len(rejected)} rejected.{note}")
     for item in rejected:
         print(f"  {item['error_code']} (comment {item['comment_id']}): {item['message']}")
 
 
 if __name__ == "__main__":
-    run("data/incoming/batch_01.json", new_run_id())
+    input_path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BATCH
+    run(input_path, new_run_id())

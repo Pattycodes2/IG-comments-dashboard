@@ -291,8 +291,10 @@ Each row can be traced back to its source in four steps:
 3. **`run_id`** points to the evidence folder for that run.
 4. **Evidence files** (saved by the code, three per run plus one for errors):
    - `evidence/{run_id}/requests.jsonl`: one line per comment, with the text sent to the LLM (only `text`).
-   - `evidence/{run_id}/llm_responses.jsonl`: one line per comment, with the raw LLM response.
-   - `evidence/{run_id}/rows.jsonl`: one line per comment, with the exact row written to the sheet.
+   - `evidence/{run_id}/llm_responses.jsonl`: one line per LLM answer, with the raw
+     response and its `attempt` number (1, or 2 after a retry). Rejected answers are
+     saved too, so a failed comment still shows what the LLM said.
+   - `evidence/{run_id}/rows.jsonl`: one line per comment, with the exact row written to the Google sheet.
    - `evidence/{run_id}/errors.jsonl`: one line per rejected comment, with its error code and the `comment_id`.
 
 Each line is a complete JSON object that starts with `comment_id`, so any comment
@@ -300,8 +302,10 @@ can be found by searching for its ID in each file.
 
 ### Fields the code must protect
 - **Formula injection:** if a text cell starts with `=`, `+`, `-` or `@`, Google
-  Sheets may run it as a formula. The code adds a single apostrophe `'` at the
-  start of those cells before writing.
+  Sheets may run it as a formula. To prevent this, every value is written with
+  `value_input_option="RAW"`, so Google Sheets stores it as plain text and never
+  runs it as a formula. No apostrophe is added, so the cell shows the comment
+  exactly as written.
 - **Duplicates:** before writing, the code checks that `comment_id` is not already
   in column A. If it is, the row is not written.
 - **Length:** `summary` and `username` are checked against their limits before writing.
