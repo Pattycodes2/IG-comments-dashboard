@@ -231,4 +231,4 @@ A record of each run is saved in `evidence/<run_id>/`.
 
 ## Demo
 
-*TBD: Day 5.*
+See [RUNBOOK.md](RUNBOOK.md), sections 3 and 4, for the live demo commands.

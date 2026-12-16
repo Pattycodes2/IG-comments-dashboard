@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 /evidence/
 service_account.json
+briefing.md

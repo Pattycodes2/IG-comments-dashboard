@@ -120,6 +120,19 @@ write it twice. Documented in `contracts.md` ("Known limits").
 The briefing does not require it, it says not to add extra systems, and the required
 path works with OpenAI and its automatic retries.
 
+**Final review against the briefing and the rubric.**
+- Every Day 1 to 4 requirement and every mandatory deliverable checked one by one.
+- Two problems found and fixed:
+  - `.gitignore` used `evidence/`, which also hid `examples/evidence/` from Git. It now
+    uses `/evidence/`, so only the working folder is ignored and the evidence copies are uploaded.
+  - Course material (`briefing.md`) and the coding-assistant notes (`CLAUDE.md`) were
+    removed from the repository.
+- Added for Day 5:
+  - [`RUNBOOK.md`](RUNBOOK.md): every command to run, demo and reproduce the project.
+  - `data/incoming/batch_04_demo.json`: new comments for the live run, because all
+    the earlier comments are already in the sheet and would be skipped as duplicates.
+  - The README "Demo" section points to the runbook.
+
 ---
 
 ## Day 5: present and submit
