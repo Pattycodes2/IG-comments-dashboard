@@ -1,0 +1,1 @@
+{"comment_id": null, "stage": "input", "error_code": "INPUT_INVALID_FILE", "message": "data/incoming/no_such_file.json could not be read as JSON: [Errno 2] No such file or directory: 'data/incoming/no_such_file.json'", "source_file": "no_such_file.json", "run_id": "run_2026-12-16_105514"}
