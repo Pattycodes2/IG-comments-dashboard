@@ -214,6 +214,8 @@ A record of each run is saved in `evidence/<run_id>/`.
 |---|---|
 | `README.md` | This file: purpose, setup, how to run |
 | `agents.md` | Instructions for coding agents: scope, rules, commands |
+| `DEVLOG.md` | Development log: what was built each day, key decisions and results |
+| `RUNBOOK.md` | Terminal commands to run the project, the live demo and a clean-environment test |
 | `contracts.md` | Input, LLM, output and failure contracts (the source of truth) |
 | `requirements.txt` | Python packages to install |
 | `.env.example` | Names of the settings, with no values |
