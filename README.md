@@ -8,7 +8,7 @@ A restaurant receives comments on its Instagram posts. The social media team rea
 
 This project builds an integration between two systems:
 - **Source:** Instagram comments, simulated with synthetic JSON files that follow the shape of the Instagram Graph API comment object.
-- **Destination:** Google Sheets, through its API. A Looker Studio dashboard reads the sheet.
+- **Destination:** Google Sheets, through its API. A "Dashboard" tab in the same sheet shows the results with formulas and charts.
 
 An LLM (OpenAI) performs one defined transformation on each comment: it assigns categories from a closed list, detects the language and writes a short summary. It also copies the date and party-size words from booking comments, without interpreting them. Deterministic code handles validation, category priority, identifiers, duplicates and routing.
 
@@ -62,7 +62,7 @@ Each step is explained in detail in [Setup and run](#setup-and-run).
           │  ③ read-only
           ▼
  ┌──────────────────┐
- │ Looker Studio    │  ← dashboard (outside the code)
+ │ Dashboard tab    │  ← formulas and charts in the same sheet (outside the code)
  └──────────────────┘
 
  Side outputs at every step:  evidence/{run_id}/  and  errors.jsonl
@@ -105,7 +105,7 @@ We will consider the project successful when:
 
 **In scope:** one source (simulated Instagram JSON), one LLM provider (OpenAI), one destination (Google Sheets), one LLM transformation.
 
-**Out of scope:** AI agents, MCP, RAG, a real Instagram or Meta connection, Slack, a web interface, multiple restaurants, a second LLM provider (fallback), and building the Looker Studio dashboard as code.
+**Out of scope:** AI agents, MCP, RAG, a real Instagram or Meta connection, Slack, a web interface, multiple restaurants, a second LLM provider (fallback), and building the dashboard as code.
 
 ## Dependencies
 

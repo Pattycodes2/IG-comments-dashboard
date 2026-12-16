@@ -9,7 +9,7 @@ Read this file completely before changing anything.
 
 Build a small integration that takes Instagram comments from a fictional
 restaurant, uses an LLM to classify and summarize them, and writes the
-validated result to Google Sheets. A Looker Studio dashboard reads that sheet.
+validated result to Google Sheets. A "Dashboard" tab in the same sheet reads it.
 
 The main goal is the **contracts between the systems**. The LLM is one step
 inside the integration. It does not control the workflow.
@@ -174,7 +174,7 @@ Do **not** build or add any of the following:
 - RAG, embeddings, vector databases or document search.
 - A real Instagram API connection or Meta app integration.
 - Any destination other than Google Sheets (Slack is out of scope for now).
-- A web interface or user login. The Looker Studio dashboard is built separately, in Looker Studio.
+- A web interface or user login. The dashboard is a "Dashboard" tab in Google Sheets, built by hand, not by the code.
 - Multi-tenant support or more than one restaurant.
 - Any LLM provider other than OpenAI (a Cohere fallback was planned, then left out:
   the briefing does not require it and the required path works with OpenAI).

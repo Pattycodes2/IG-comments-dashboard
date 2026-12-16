@@ -248,7 +248,7 @@ Input text: `Do you have a table for 4 this Saturday at 9 pm? We are two adults 
 ## 3. Output Contract
 
 ### Destination system
-**Google Sheets** (real API). The sheet is the data source for the Looker Studio dashboard.
+**Google Sheets** (real API). A "Dashboard" tab in the same spreadsheet reads the commentstab with formulas and charts. The code writes only to thecomments tab.
 
 ### Request method
 - **API:** Google Sheets API v4, method `spreadsheets.values.append`.

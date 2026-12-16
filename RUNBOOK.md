@@ -40,7 +40,7 @@ file with new comment IDs for the live run: `data/incoming/batch_04_demo.json`.
 python -m src.integration data/incoming/batch_04_demo.json
 ```
 Expected: `4 received, 4 written, 0 rejected.`
-Then show the new rows in the Google Sheet and the dashboard in Looker Studio.
+Then show the new rows in the Google Sheet then open the "Dashboard" tab: the numbers and charts update straight away.
 
 ### 3.2 Show the evidence of that run
 ```

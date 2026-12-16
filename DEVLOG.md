@@ -10,14 +10,13 @@ is in [`examples/`](examples/).
 
 **Use case.** A restaurant receives many Instagram comments, and its social media team
 reads them by hand to find bookings, complaints and questions. The integration
-classifies each comment with an LLM and writes it to a Google Sheet, which feeds a
-Looker Studio dashboard.
+classifies each comment with an LLM and writes it to a Google Sheet, which feeds a dashboard.
 
 **Systems.**
 - Source: Instagram comments, simulated with synthetic JSON files (the real Instagram
   API needs a verified business account and Meta app review).
 - Destination: Google Sheets, through its real API.
-- Dashboard: Looker Studio, built outside the code.
+- Dashboard: a "Dashboard" tab in the same Google Sheet, built outside the code.
 
 **Done.**
 - `contracts.md`: input, LLM and output contracts, plus failure handling with an error code for every case.
@@ -119,6 +118,11 @@ write it twice. Documented in `contracts.md` ("Known limits").
 **Decision.** A Cohere fallback was planned in the first contracts, then left out.
 The briefing does not require it, it says not to add extra systems, and the required
 path works with OpenAI and its automatic retries.
+
+**Decision.** The dashboard was first planned in Looker Studio, then moved to a
+"Dashboard" tab in the same Google Sheet (formulas and built-in charts). It was faster
+to build, needs no extra tool, and updates the moment a row is written, which suits a
+live demo. 
 
 **Final review against the briefing and the rubric.**
 - Every Day 1 to 4 requirement and every mandatory deliverable checked one by one.
