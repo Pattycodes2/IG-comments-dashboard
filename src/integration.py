@@ -10,7 +10,7 @@ import sys
 import json
 from datetime import datetime, timezone
 
-from src.input_validation import load_batch, validate_batch
+from src.input_validation import InputError, load_batch, validate_batch
 from src.llm_transform import LLMError, transform_comment
 from src.output_validation import OutputError, resolve_categories, validate_row
 from src.destination_client import DestinationError, append_row, comment_id_exists
@@ -36,6 +36,18 @@ def new_run_id():
 def error_entry(comment_id, stage, code, message):
     """One rejected comment, in the shape used by errors.jsonl."""
     return {"comment_id": comment_id, "stage": stage, "error_code": code, "message": message}
+
+
+def save_error(run_id, source_file, item):
+    """Save one rejection to errors.jsonl, in the format from contracts.md section 4."""
+    save_evidence(run_id, "errors.jsonl", {
+        "comment_id": item["comment_id"],
+        "stage": item.get("stage", "input"),
+        "error_code": item["error_code"],
+        "message": item["message"],
+        "source_file": source_file,
+        "run_id": run_id,
+    })
 
 
 def save_llm_responses(run_id, comment_id, raw_answers):
@@ -93,9 +105,16 @@ def process_comment(comment, run_id, source_file):
 def run(input_path, run_id):
     """Validate one batch file and write its valid comments to the Google Sheet."""
     source_file = os.path.basename(input_path)
-    comments = load_batch(input_path)
-    valid, errors = validate_batch(comments)
 
+    # A broken file stops this run, but it is logged and explained, never a crash
+    try:
+        comments = load_batch(input_path)
+    except InputError as error:
+        save_error(run_id, source_file, error_entry(None, "input", error.code, error.message))
+        print(f"Run {run_id} stopped: {error.code}: {error.message} (see errors.jsonl)")
+        return
+
+    valid, errors = validate_batch(comments)
     rejected = list(errors)
     written = 0
 
@@ -118,14 +137,7 @@ def run(input_path, run_id):
             rejected.append(error_entry(comment_id, "destination", "DEST_API_ERROR", str(error)))
 
     for item in rejected:
-        save_evidence(run_id, "errors.jsonl", {
-            "comment_id": item["comment_id"],
-            "stage": item.get("stage", "input"),
-            "error_code": item["error_code"],
-            "message": item["message"],
-            "source_file": source_file,
-            "run_id": run_id,
-        })
+        save_error(run_id, source_file, item)
 
     note = " (see errors.jsonl)" if rejected else ""
     print(f"Run {run_id} finished: {len(comments)} received, {written} written, "

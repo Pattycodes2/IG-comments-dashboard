@@ -1,0 +1,58 @@
+[
+  {
+    "id": "17895695668004580",
+    "text": "Is the terrace heated in winter?",
+    "username": "sofia.g",
+    "timestamp": "2026-12-15T09:00:00+0000",
+    "media_id": "17920238422030509"
+  },
+  {
+    "id": "17895695668004581",
+    "username": "no_text_user",
+    "timestamp": "2026-12-15T09:05:00+0000",
+    "media_id": "17920238422030509"
+  },
+  {
+    "id": "17895695668004582",
+    "text": "Great paella!",
+    "username": "luis_eats",
+    "timestamp": "2026-12-15T09:10:00+0000",
+    "media_id": "17920238422030509",
+    "like_count": "12"
+  },
+  {
+    "id": "17895695668004583",
+    "text": "   ",
+    "username": "empty_comment",
+    "timestamp": "2026-12-15T09:15:00+0000",
+    "media_id": "17920238422030509"
+  },
+  {
+    "id": "17895695668004584",
+    "text": "See you next year!",
+    "username": "time_traveller",
+    "timestamp": "2030-01-01T10:00:00+0000",
+    "media_id": "17920238422030509"
+  },
+  {
+    "id": "17895695668004585",
+    "text": "Nice place",
+    "username": "bad user!",
+    "timestamp": "2026-12-15T09:20:00+0000",
+    "media_id": "17920238422030509"
+  },
+  {
+    "id": "17895695668004580",
+    "text": "Is the terrace heated in winter?",
+    "username": "sofia.g",
+    "timestamp": "2026-12-15T09:00:00+0000",
+    "media_id": "17920238422030509"
+  },
+  {
+    "id": "17895695668004550",
+    "text": "Do you have a table for 4 this Saturday at 9 pm? We are two adults and two kids.",
+    "username": "laura_foodie",
+    "timestamp": "2026-12-14T10:30:00+0000",
+    "media_id": "17920238422030506"
+  }
+]
