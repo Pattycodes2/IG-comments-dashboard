@@ -1,150 +1,34 @@
-# agents.md
+Cohere is out. The code is finished, and I've prepared the docs pass. The three docs needed changes in many small places, so instead of a long list of edits, I made **full updated copies** of each file, starting from your current versions. Open each attached file, select all, copy, and paste it over the same file in VS Code.
 
-Instructions for any coding agent or developer working on this project.
-Read this file completely before changing anything.
+**`contracts.md`**
+- Cohere is removed. A new "Provider and settings" section covers OpenAI, `OPENAI_MODEL` in `.env`, temperature 0 and the 30-second limit.
+- `OUTPUT_DUPLICATE` is removed. The sheet duplicate is checked before the LLM and logged as `INPUT_DUPLICATE`, which is what the code does.
+- The example error messages now match what the terminal really prints.
+- The invalid input example now says only **one** code is reported, because the checks stop at the first problem.
+- The retry rules are exact: OpenAI's own automatic retries, and Google's 3 retries with 2, 4 and 6 seconds.
+- The `run_id` examples use the real format, and the summary example is a real one from today.
+- "What the user sees" now matches the code: the summary, then the rejected lines.
 
----
+**`agents.md`** (this is the briefing's Day 4 item, "update `agents.md`")
+- The repository map is up to date (real Google client, the 3 batch files, `examples/`).
+- The commands are real (connection check, running other batch files).
+- `OPENAI_MODEL` is added to the secrets list, plus "keep the key file outside the folder".
+- Cohere is moved to out of scope, with the reason.
+- **New section 10, "Instructions clarified during implementation":** what building the project taught us (duplicates before the LLM, RAW mode, saving every raw answer, clean stop on a broken file...). The briefing asks exactly for this.
 
-## 1. Project purpose
+**`README.md`**
+- The status says the project is working (it no longer says "Day 1, no code yet").
+- `OPENAI_MODEL` is added to the variables, and the "versions will be pinned" promise is removed.
+- **File map** is filled in as a table. Only the Demo section stays *TBD* for Day 5.
 
-Build a small integration that takes Instagram comments from a fictional
-restaurant, uses an LLM to classify and summarize them, and writes the
-validated result to Google Sheets. A Looker Studio dashboard reads that sheet.
+**Two small fixes that need the terminal:**
+1. **`.gitignore`:** the file on your computer still doesn't have `.pytest_cache/` (it probably wasn't saved). Add it and save. If you already pushed that folder, remove it from GitHub with:
+   ```
+   git rm -r --cached .pytest_cache
+   ```
+2. **Remove the invisible BOM** from the two example JSON files. This rewrites them with Python, which doesn't add one:
+   ```
+   python -c "import json; [open('examples/'+n, 'w', encoding='utf-8').write(json.dumps(json.loads(l), indent=2, ensure_ascii=False) + '\n') for n, f in [('llm_response.json', 'llm_responses.jsonl'), ('output_record.json', 'rows.jsonl')] for l in open('evidence/run_2026-12-16_111638/' + f, encoding='utf-8') if '17895695668004572' in l]"
+   ```
 
-The main goal is the **contracts between the systems**. The LLM is one step
-inside the integration. It does not control the workflow.
-
-Full rules for input, LLM, output and failures are in `contracts.md`.
-**`contracts.md` is the source of truth.** If this file and `contracts.md`
-disagree, follow `contracts.md` and report the conflict.
-
----
-
-## 2. Active scope
-
-Build only this:
-1. Load comments from JSON files in `data/incoming/`.
-2. Validate each comment against the input contract (section 1 of `contracts.md`).
-3. Send only the `text` field to the LLM (OpenAI) with the prompt and rules in section 2.
-4. Validate the LLM response against section 2.
-5. Resolve `primary_category` with the priority table in section 2 (code, not LLM).
-6. Validate the output row against section 3.
-7. Write the row to Google Sheets (tab `comments`).
-8. Save evidence in `evidence/{run_id}/` (requests, responses, rows, errors) as in section 3.
-9. Handle every failure in section 4.
-
-**Day-by-day priority:** make the happy path work with OpenAI only before adding
-anything else. Cohere fallback is Day 4.
-
----
-
-## 3. System contracts (summary)
-
-| Contract | Where | Key points |
-|---|---|---|
-| Input | `contracts.md` section 1 | Source: simulated Instagram JSON. Required fields: `id`, `text`, `username`, `timestamp`, `media_id`. |
-| LLM | `contracts.md` section 2 | Sends only `text`. Returns `categories`, `language`, `summary`, two booking text fields. Never invents dates or numbers. |
-| Output | `contracts.md` section 3 | Google Sheets, 15 columns (A to O). One row per valid comment. |
-| Failures | `contracts.md` section 4 | Error codes, retry rules, logging. Invalid rows are rejected and logged; they are never written to Google Sheets. |
-
----
-
-## 4. Repository map
-
-```
-IG_comments_dashboard/
-├── README.md              # Purpose, setup, run instructions, file map
-├── agents.md              # This file
-├── contracts.md           # Input, LLM, output and failure contracts (source of truth)
-├── .gitignore                 # Keeps .env, secrets and evidence/ out of git
-├── src/
-│   ├── input_validation.py    # Input contract checks (section 1)
-│   ├── llm_transform.py       # OpenAI call, prompt, LLM response checks (section 2)
-│   ├── output_validation.py   # Output row checks and category resolution (section 3)
-│   ├── destination_client.py  # Google Sheets client (mock until real connection is added)
-│   └── integration.py         # Runs the full flow and writes to Google Sheets
-├── data/
-│   └── incoming/              # Synthetic Instagram JSON files (input)
-├── evidence/                  # Output evidence, one folder per run (generated)
-├── examples/                  # Valid and invalid examples from contracts.md
-├── tests/                     # Automated tests
-├── requirements.txt           # Python packages required to run the project
-└── .env.example               # Names of environment variables, no values
-```
-
-Do not create new folders or top-level files without asking first.
-
----
-
-## 5. Commands to run and test
-
-```bash
-# Install dependencies (from a clean virtual environment)
-pip install -r requirements.txt
-
-# Run the unit tests
-python -m pytest tests/ -v
-
-# Run the flow (currently without the LLM step)
-python -m src.integration
-```
-
-**Required test cases** (each one must have a test):
-- Valid comment passes input validation.
-- Each input error code from section 1 is triggered by a matching bad example.
-- LLM response that is not valid JSON, is missing a field, or has a hallucinated booking text.
-- Output row with mismatched `primary_category` is rejected.
-- Duplicate `comment_id` is skipped.
-- Google Sheets failure is retried, then logged as `DEST_API_ERROR`.
-
----
-
-## 6. Definition of done
-
-The work is done only when all of these are true:
-- [ ] The happy path runs end to end with the sample batch.
-- [ ] Every row in the sheet passes the output contract.
-- [ ] At least 4 failure cases are handled and logged in `errors.jsonl`.
-- [ ] Evidence files exist for the run (`requests.jsonl`, `llm_responses.jsonl`, `rows.jsonl`, `errors.jsonl`).
-- [ ] `pytest tests/` passes.
-- [ ] The project runs from a clean environment using only `README.md` instructions.
-- [ ] No API keys, tokens or passwords appear in any file.
-
----
-
-## 7. Rules for handling secrets
-
-- API keys and credentials come only from environment variables.
-- Variables used: `OPENAI_API_KEY`, `GOOGLE_SERVICE_ACCOUNT_FILE`,
-  `GOOGLE_SHEET_ID`. Their names are listed in `.env.example`, with no values.
-- Never print, log or save a secret. Not in evidence files, not in `errors.jsonl`.
-- Never commit `.env` or the service account file. Add both to `.gitignore`.
-- If a secret is found in code or in a file, stop and report it. Do not copy it anywhere.
-
----
-
-## 8. Rules for changing files
-
-- Do not change `contracts.md` without asking first. If a rule seems wrong,
-  propose the change and wait for approval.
-- Change only the files needed for the current task.
-- Do not rename or move the files in the repository map.
-- Keep the code in English: variable names, function names, comments and log messages.
-- Every change to validation logic must have a matching test.
-- Do not delete evidence folders from earlier runs.
-- Explain each change in one or two sentences in the commit message or summary.
-
----
-
-## 9. Out of scope
-
-Do **not** build or add any of the following:
-- AI agents, autonomous loops, or tools that let the LLM choose actions.
-- MCP servers or MCP clients.
-- RAG, embeddings, vector databases or document search.
-- A real Instagram API connection or Meta app integration.
-- Any destination other than Google Sheets (Slack is out of scope for now).
-- A web interface or user login. The Looker Studio dashboard is built separately, in Looker Studio.
-- Multi-tenant support or more than one restaurant.
-- Any LLM provider other than OpenAI, until Day 4 (Cohere fallback).
-- Any feature not listed in section 2.
+Then run `python -m pytest tests/ -q` (expect 49 passed), re-create `examples/test_results.txt` with the same command as before, and **commit and push**: `Day 4: update docs, agents.md and examples`. After that, Day 4 is complete, and only Day 5 (the clean-environment run and the presentation) is left.
