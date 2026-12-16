@@ -137,6 +137,12 @@ live demo.
     the earlier comments are already in the sheet and would be skipped as duplicates.
   - The README "Demo" section points to the runbook.
 
+**Teacher feedback.** Added screenshots, a Pass/Fail results table, pinned package
+versions, and a 25-comment batch. The first large run hit Google's per-minute quota
+(the sheet was opened twice per comment). Fixed by opening it once per run.
+
+Rerun: 25 of 25 written (100%). 50 tests passing.
+
 ---
 
 ## Day 5: present and submit

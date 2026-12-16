@@ -41,6 +41,8 @@ A missing file is also evidence. For example, if OpenAI fails, there is no
 | `run_2026-12-16_110843` | Google Sheets unreachable (wrong sheet ID) | 8 received, 0 written, 8 rejected | [errors](evidence/failure_google_api/errors.jsonl) |
 | `run_2026-12-16_111007` | OpenAI unreachable (wrong model name) | 8 received, 0 written, 8 rejected | [requests](evidence/failure_openai_api/requests.jsonl) · [errors](evidence/failure_openai_api/errors.jsonl) |
 | `run_2026-12-16_105514` | Input file does not exist | Run stopped cleanly, no crash | [errors](evidence/failure_invalid_file/errors.jsonl) |
+| `run_2026-12-16_171438` | Large batch: 25 valid comments | 25 received, 25 written (100%) | [requests](evidence/large_batch_25/requests.jsonl) · [llm_responses](evidence/large_batch_25/llm_responses.jsonl) · [rows](evidence/large_batch_25/rows.jsonl) |
+| `run_2026-12-16_170336` | Google per-minute quota reached (bug, since fixed) | 25 received, 12 written, 13 `DEST_API_ERROR` | [errors](evidence/failure_google_quota/errors.jsonl) |
 
 ### 1. Success with hard cases
 `python -m src.integration data/incoming/batch_02.json`
@@ -90,7 +92,7 @@ The run stopped with one clear message and one file-level line in `errors.jsonl`
 
 ## Automated tests
 
-`python -m pytest tests/ -q` gives **49 passed**. The tests use fake versions of
+`python -m pytest tests/ -q` gives **50 passed**. The tests use fake versions of
 OpenAI and Google Sheets, so they are free, fast and give the same result every time.
 Full list: [test_results.txt](test_results.txt).
 
@@ -99,7 +101,7 @@ Full list: [test_results.txt](test_results.txt).
 | `test_input_validation.py` | 8 | Valid comment, missing field, wrong type, empty text, future date, duplicate in a batch, one bad comment does not stop the batch |
 | `test_llm_transform.py` | 15 | Not JSON, not an object, missing field, extra field, category not allowed, repeated category, spam combined, wrong language code, summary too long, booking text without a booking, invented date (hallucination), one retry fixes a bad answer, two bad answers reject the comment, OpenAI failure |
 | `test_output_validation.py` | 11 | Category priority (booking > complaint > question > praise), missing column, category not allowed, wrong primary category, summary or username too long, unknown source file |
-| `test_destination_client.py` | 13 | Columns in contract order, duplicate check, connection check, missing settings, no secrets in errors, retry recovers, retry gives up after 3, wrong data is not retried |
+| `test_destination_client.py` | 14 | Columns in contract order, duplicate check, connection check, missing settings, no secrets in errors, retry recovers, retry gives up after 3, wrong data is not retried |
 | `test_integration.py` | 2 | A broken or non-list input file is logged, not a crash |
 
 ## Failure cases and where each is proven

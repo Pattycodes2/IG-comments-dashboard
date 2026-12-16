@@ -101,6 +101,43 @@ We will consider the project successful when:
 9. Someone who has never seen the project can set it up and run it by following this README.
 10. The automated tests pass.
 
+## Results
+
+Measured on 16 December 2026. Evidence is in [`examples/`](examples/README.md).
+
+| # | Success criterion | Result | Evidence |
+|---|---|---|---|
+| 1 | Full process works with one command | ✅ Pass | `python -m src.integration` (runs `090236`, `171438`) |
+| 2 | At least 95% of valid comments reach the sheet | ✅ Pass: **25/25 (100%)** | [Large batch run](examples/evidence/large_batch_25/rows.jsonl) |
+| 3 | No invalid comment reaches the sheet | ✅ Pass | [Bad input run](examples/evidence/rejected_bad_input/errors.jsonl): 7 rejected, only the valid one written |
+| 4 | Every rejected comment is logged with a clear reason | ✅ Pass | `errors.jsonl` in every failure run |
+| 5 | At least 4 failure cases work as intended | ✅ Pass: **10** error codes shown | [examples/README.md](examples/README.md) |
+| 6 | Running the same batch twice creates no duplicates | ✅ Pass | Second run: all comments skipped as `INPUT_DUPLICATE` |
+| 7 | Any row can be traced to its comment and run | ✅ Pass | `comment_id`, `run_id`, `source_file` + 4 evidence files per run |
+| 8 | Booking dates and numbers are copied, never invented | ✅ Pass | Hallucination check and test; [Spanish booking](examples/evidence/success_hard_cases/rows.jsonl) copied word for word |
+| 9 | A newcomer can set up and run it from this README | ✅ Pass | Clean clone + new environment: 50 tests passed, connection OK |
+| 10 | The automated tests pass | ✅ Pass: **50 passed** | [test_results.txt](examples/test_results.txt) |
+
+**Found by the large batch:** the first run of 25 comments hit Google's per-minute
+request limit, because the sheet was opened twice for every comment. 13 comments were
+safely rejected with `DEST_API_ERROR` (no crash, nothing half-written). The code now opens
+the sheet once per run. The rerun wrote 25 of 25.
+[Failed run](examples/evidence/failure_google_quota/errors.jsonl).
+
+## Screenshots
+
+**Google Sheet (`comments` tab)**
+
+![Google Sheet](examples/screenshots/google_sheet.png)
+
+**Dashboard tab**
+
+![Dashboard](examples/screenshots/dashboard.png)
+
+The dashboard was first planned in Looker Studio. It was replaced by a "Dashboard" tab
+in the same sheet, which updates the moment a row is written.
+
+
 ## Scope
 
 **In scope:** one source (simulated Instagram JSON), one LLM provider (OpenAI), one destination (Google Sheets), one LLM transformation.

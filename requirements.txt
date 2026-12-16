@@ -1,5 +1,5 @@
-gspread
-google-auth
-python-dotenv
-pytest
-openai
+google-auth==2.63.5
+gspread==6.2.1
+openai==3.69.0
+pytest==9.2.0
+python-dotenv==1.2.4

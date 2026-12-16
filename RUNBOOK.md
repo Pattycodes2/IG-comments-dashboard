@@ -106,7 +106,7 @@ Copy-Item <path-to>\IG_comments_dashboard\.env .env
 python -m pytest tests/ -q
 python -m src.destination_client
 ```
-Expected: `49 passed` and `Connection OK`. When you're done, delete the `IG_test` folder.
+Expected: `50 passed` and `Connection OK`. When you're done, delete the `IG_test` folder.
 
 ---
 

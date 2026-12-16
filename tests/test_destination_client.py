@@ -173,3 +173,26 @@ def test_wrong_data_error_is_not_retried(no_wait):
     with pytest.raises(ValueError):
         _with_retry(action)
     assert calls["count"] == 1
+
+def test_sheet_is_opened_only_once_per_run(monkeypatch):
+    monkeypatch.setattr(destination_client, "load_dotenv", lambda: None)
+    monkeypatch.setenv("GOOGLE_SERVICE_ACCOUNT_FILE", "key.json")
+    monkeypatch.setenv("GOOGLE_SHEET_ID", "sheet-id")
+    monkeypatch.setattr(destination_client, "_worksheet", None)
+    calls = {"count": 0}
+
+    class FakeClient:
+        def open_by_key(self, key):
+            return self
+
+        def worksheet(self, name):
+            return FakeWorksheet([list(COLUMNS)])
+
+    def fake_service_account(filename):
+        calls["count"] += 1
+        return FakeClient()
+
+    monkeypatch.setattr(destination_client.gspread, "service_account", fake_service_account)
+    comment_id_exists("111")
+    comment_id_exists("222")
+    assert calls["count"] == 1

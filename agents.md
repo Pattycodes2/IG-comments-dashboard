@@ -199,5 +199,7 @@ decisions are now part of the rules:
   `errors.jsonl` (`comment_id` is `null`). A broken comment never stops the others.
 - **The checks stop at the first problem** in a comment or an answer, so each
   rejection has exactly one error code.
+- **The sheet is opened once per run.** Opening it for every comment hit Google's
+  per-minute quota on a 25-comment batch. The opening is retried like any other call.
 - **Known limit:** a lost response from Google Sheets can cause a double write.
   See "Known limits" in `contracts.md`.

@@ -29,6 +29,10 @@ COLUMNS = [
     "processed_at", "run_id", "source_file",
 ]
 
+# The opened worksheet is kept here, so the sheet is opened only once per run.
+# Opening it for every comment used up Google's per-minute request quota.
+_worksheet = None
+
 
 class DestinationError(Exception):
     """Raised when Google Sheets cannot be reached or written to."""
@@ -49,7 +53,11 @@ def _with_retry(action):
 
 
 def _get_worksheet():
-    """Open the comments tab. Secret values are never printed."""
+    """Open the comments tab once and reuse it. Secret values are never printed."""
+    global _worksheet
+    if _worksheet is not None:
+        return _worksheet
+
     load_dotenv()
     service_file = os.environ.get("GOOGLE_SERVICE_ACCOUNT_FILE")
     sheet_id = os.environ.get("GOOGLE_SHEET_ID")
@@ -57,14 +65,23 @@ def _get_worksheet():
         raise DestinationError(
             "GOOGLE_SERVICE_ACCOUNT_FILE or GOOGLE_SHEET_ID is not set"
         )
+
+    # Only the error type is shown, so no key or sheet ID is printed
     try:
         client = gspread.service_account(filename=service_file)
-        return client.open_by_key(sheet_id).worksheet(SHEET_TAB)
     except Exception as error:
-        # Only the error type is shown, so no key or sheet ID is printed
         raise DestinationError(
             f"Could not open the Google Sheet ({type(error).__name__})"
         ) from error
+    try:
+        _worksheet = _with_retry(lambda: client.open_by_key(sheet_id).worksheet(SHEET_TAB))
+    except DestinationError:
+        raise
+    except Exception as error:
+        raise DestinationError(
+            f"Could not open the Google Sheet ({type(error).__name__})"
+        ) from error
+    return _worksheet
 
 
 def comment_id_exists(comment_id):
