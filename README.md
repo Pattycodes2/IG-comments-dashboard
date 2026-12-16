@@ -12,6 +12,25 @@ This project builds an integration between two systems:
 
 An LLM (OpenAI) performs one defined transformation on each comment: it assigns categories from a closed list, detects the language and writes a short summary. It also copies the date and party-size words from booking comments, without interpreting them. Deterministic code handles validation, category priority, identifiers, duplicates and routing.
 
+## Quick start
+
+1. Install **Python 3.10+**, and get an **OpenAI API key**.
+2. Create a virtual environment and install the packages:
+   ```
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+3. Set up a **Google Sheet** with a service account (a "robot" Google account for the code).
+4. Copy `.env.example` to `.env` and fill in your own settings. Never share this file.
+5. Test, then run:
+   ```
+   python -m pytest tests/ -q
+   python -m src.integration
+   ```
+
+Each step is explained in detail in [Setup and run](#setup-and-run).
+
 ## System flow
 
 <pre>
@@ -109,7 +128,84 @@ Names only, values are never stored in the repository:
 
 ## Setup and run
 
-*TBD: will be written on Day 2, when the environment and code exist.*
+Follow these steps to run the project on your own computer. The commands are for
+Windows PowerShell. On Mac or Linux, see the note in step 2.
+
+### 1. What you need
+- **Python 3.10 or newer** ([download](https://www.python.org/downloads/)).
+- An **OpenAI API key** ([get one](https://platform.openai.com/api-keys)).
+- A **Google account**, to create the sheet where the results are written.
+
+### 2. Get the code and create a virtual environment
+A virtual environment is a private box for this project's packages, so they don't
+mix with other projects on your computer.
+
+```
+git clone <this-repository-link>
+cd IG_comments_dashboard
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+On Mac or Linux, activate it with `source .venv/bin/activate`.
+You'll know it worked when you see `(.venv)` at the start of the line.
+
+### 3. Install the packages
+```
+pip install -r requirements.txt
+```
+
+### 4. Set up Google Sheets
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project,
+   turn on the **Google Sheets API**, and create a **service account**
+   (a "robot" Google account that the code uses).
+2. Download the service account's **JSON key file**. Save it **outside** the
+   project folder, so it can never be uploaded to GitHub by mistake.
+3. Create a new Google Sheet with a tab called `comments`. In row 1, write these
+   15 column names, one per cell, from A to O:
+   `comment_id, media_id, username, timestamp, comment_text, primary_category,
+   all_categories, language, summary, booking_date_time_text,
+   booking_party_size_text, llm_provider, processed_at, run_id, source_file`
+4. Click **Share** on the sheet, and add the service account's email address
+   (it's inside the JSON key file, under `client_email`) as an **Editor**.
+
+### 5. Add your settings
+The code reads its settings from a file called `.env`, which stays on your computer
+and is never uploaded. Make your own copy from the template:
+```
+Copy-Item .env.example .env
+```
+Open `.env` and fill in each line:
+
+| Setting | What to write |
+|---|---|
+| `OPENAI_API_KEY` | Your OpenAI API key |
+| `OPENAI_MODEL` | The OpenAI model to use, for example `gpt-5.4-mini-2026-03-17` |
+| `GOOGLE_SERVICE_ACCOUNT_FILE` | The full path to your JSON key file from step 4 |
+| `GOOGLE_SHEET_ID` | The long code in your sheet's web address, between `/d/` and `/edit` |
+
+### 6. Check that everything works
+Run the automated tests. They don't need OpenAI or Google, so they're free.
+```
+python -m pytest tests/ -q
+```
+Then check the connection to your Google Sheet:
+```
+python -m src.destination_client
+```
+You should see `Connection OK`.
+
+### 7. Run the project
+```
+python -m src.integration
+```
+This reads the sample comments in `data/incoming/batch_01.json`, classifies them
+with OpenAI, and writes one row per comment to your sheet. To process another
+file, add its path at the end:
+```
+python -m src.integration data/incoming/batch_02.json
+```
+At the end, you'll see a short summary, such as `5 received, 5 written, 0 rejected`.
+A record of each run is saved in `evidence/<run_id>/`.
 
 ## File map
 
