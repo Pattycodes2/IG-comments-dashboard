@@ -1,6 +1,6 @@
 # IG_comments_dashboard
 
-> Status: **working**. The full flow runs end to end, with 49 automated tests and evidence from real runs in [`examples/`](examples/).
+> Status: **working**. The full flow runs end to end, with 50 automated tests and evidence from real runs in [`examples/`](examples/).
 
 ## Purpose
 
@@ -172,7 +172,7 @@ Windows PowerShell. On Mac or Linux, see the note in step 2.
 ### 1. What you need
 - **Python 3.10 or newer** ([download](https://www.python.org/downloads/)).
 - An **OpenAI API key** ([get one](https://platform.openai.com/api-keys)).
-- A **Google account**, to create the sheet where the results are written.
+- A **Google account**, to create the sheet where the results are written, and a **Google service account** with the Google Sheets API turned on, so the code can write to the sheet (see the setup steps below).
 
 ### 2. Get the code and create a virtual environment
 A virtual environment is a private box for this project's packages, so they don't

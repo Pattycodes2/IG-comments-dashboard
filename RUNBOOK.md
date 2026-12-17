@@ -20,7 +20,7 @@ You should see `(.venv)` at the start of the line.
 ```
 python -m pytest tests/ -q
 ```
-Expected: `49 passed`. These tests are free: no OpenAI or Google calls.
+Expected: `50 passed`. These tests are free: no OpenAI or Google calls.
 
 ```
 python -m src.destination_client
