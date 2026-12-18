@@ -93,7 +93,7 @@ Expected: one line, `Run ... stopped: INPUT_INVALID_FILE ...`, and no crash.
 
 ## 5. Reproduce from a clean environment
 
-This proves someone else can run the project from GitHub (briefing, Day 5).
+This proves someone else can run the project from GitHub.
 
 ```
 cd $HOME\Desktop
